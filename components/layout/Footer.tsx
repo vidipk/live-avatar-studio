@@ -9,10 +9,11 @@ export default function Footer() {
   ];
 
   const moduleLinks = [
-    { label: 'Speaking', href: '/speaking' },
-    { label: 'Writing', href: '/writing' },
-    { label: 'Listening', href: '/listening' },
-    { label: 'Reading', href: '/reading' },
+    { label: 'IELTS Module', href: '/modules/ielts' },
+    { label: 'Speaking', href: '/modules/ielts/speaking' },
+    { label: 'Writing', href: '/modules/ielts/writing' },
+    { label: 'Listening', href: '/modules/ielts/listening' },
+    { label: 'Reading', href: '/modules/ielts/reading' },
   ];
 
   return (

@@ -1,196 +1,173 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { useState } from 'react';
+import {
+  BarChart3,
+  BookOpen,
+  Building2,
+  Gauge,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Settings,
+  Users,
+  X,
+} from 'lucide-react';
 import { useAuth } from '@/components/auth/AuthProvider';
 
-function getDisplayName(user: any) {
-  if (!user) return '';
-  return (
-    user?.full_name ||
-    user?.username ||
-    user?.name ||
-    (user?.email ? String(user.email).split('@')[0] : '')
-  );
+const navByRole = {
+  STUDENT: [
+    ['Dashboard', '/dashboard', LayoutDashboard],
+    ['Modules', '/modules', BookOpen],
+    ['IELTS', '/modules/ielts', Gauge],
+    ['Reports', '/reports', BarChart3],
+    ['Settings', '/settings', Settings],
+  ],
+  TEACHER: [
+    ['Dashboard', '/dashboard', LayoutDashboard],
+    ['Modules', '/modules', BookOpen],
+    ['IELTS', '/modules/ielts', Gauge],
+    ['Reports', '/reports', BarChart3],
+    ['Settings', '/settings', Settings],
+  ],
+  ORG_ADMIN: [
+    ['Dashboard', '/dashboard', LayoutDashboard],
+    ['Modules', '/modules', BookOpen],
+    ['Users', '/users', Users],
+    ['Reports', '/reports', BarChart3],
+    ['Usage', '/usage', Gauge],
+    ['Settings', '/settings', Settings],
+  ],
+  SUPER_ADMIN: [
+    ['Dashboard', '/dashboard', LayoutDashboard],
+    ['Organizations', '/organizations', Building2],
+    ['Modules', '/modules', BookOpen],
+    ['Usage', '/usage', Gauge],
+    ['Settings', '/settings', Settings],
+  ],
+} as const;
+
+function initials(name?: string) {
+  return (name || 'User')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
 }
 
 export default function Navigation() {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
-  const [mobileOpen, setMobileOpen] = useState(false);
   const router = useRouter();
-
-  const isActive = (path: string) => pathname === path;
-  const isActivePrefix = (prefix: string) => pathname?.startsWith(prefix) ?? false;
-
-  const navLinks = [
-    { href: '/modules', label: 'Modules', active: isActive('/modules') },
-    { href: '/speaking', label: 'Speaking', active: isActivePrefix('/speaking') },
-    { href: '/writing', label: 'Writing', active: isActivePrefix('/writing') },
-    { href: '/listening', label: 'Listening', active: isActivePrefix('/listening') },
-    { href: '/reading', label: 'Reading', active: isActivePrefix('/reading') },
-  ];
+  const { user, organization, role, logout } = useAuth();
+  const [open, setOpen] = useState(false);
+  const activeRole = (role || 'STUDENT') as keyof typeof navByRole;
+  const links = navByRole[activeRole] || navByRole.STUDENT;
 
   const handleLogout = () => {
     logout();
     router.push('/login');
   };
 
-  return (
-    <nav className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur-md supports-[backdrop-filter]:bg-white/90">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-20 items-center justify-between gap-4">
-          <Link href="/" className="flex items-center shrink-0">
-            <div className="relative h-14 w-[220px] overflow-hidden sm:w-[240px] lg:w-[260px]">
-              <Image
-                src="/images/login_signup_img.png"
-                alt="IELTS Tutor"
-                fill
-                priority
-                className="object-contain object-left scale-[2.15] origin-left"
-              />
-            </div>
-          </Link>
-
-          <div className="hidden items-center gap-1 md:flex">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`group inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 ${
-                  link.active
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-slate-600 hover:bg-blue-50 hover:text-blue-700'
-                }`}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full transition-all duration-200 ${
-                    link.active ? 'bg-blue-400' : 'bg-transparent group-hover:bg-blue-400'
-                  }`}
-                />
-                {link.label}
-              </Link>
-            ))}
-          </div>
-
-          <div className="hidden items-center gap-2 md:flex">
-            {user ? (
-              <>
-                <span className="inline-flex max-w-[180px] items-center gap-2 truncate rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition-all duration-200 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold uppercase text-blue-700">
-                    {getDisplayName(user).charAt(0)}
-                  </span>
-                  <span className="truncate">{getDisplayName(user)}</span>
-                </span>
-
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="rounded-xl px-4 py-2 text-sm font-medium text-slate-600 transition-all duration-200 hover:bg-blue-50 hover:text-blue-700"
-                >
-                  Logout
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  href={`/login?next=${encodeURIComponent(pathname || '/modules')}`}
-                  className="rounded-xl px-4 py-2 text-sm font-medium text-slate-600 transition-all duration-200 hover:bg-blue-50 hover:text-blue-700"
-                >
-                  Login
-                </Link>
-                <Link
-                  href={`/signup?next=${encodeURIComponent(pathname || '/modules')}`}
-                  className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-all duration-200 hover:bg-blue-700 hover:shadow-md"
-                >
-                  Sign up
-                </Link>
-              </>
-            )}
-          </div>
-
-          <button
-            type="button"
-            className="rounded-lg p-2 text-slate-500 transition-all duration-200 hover:bg-blue-50 hover:text-blue-700 md:hidden"
-            onClick={() => setMobileOpen((o) => !o)}
-            aria-label="Toggle menu"
-          >
-            {mobileOpen ? (
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            ) : (
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            )}
-          </button>
+  const sidebar = (
+    <aside className="flex h-full w-72 flex-col border-r border-slate-200 bg-white">
+      <div className="flex h-16 items-center gap-3 border-b border-slate-200 px-5">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">
+          S
+        </div>
+        <div>
+          <p className="text-sm font-semibold text-slate-900">Skillentia</p>
+          <p className="text-xs text-slate-500">{organization?.name || 'AI learning platform'}</p>
         </div>
       </div>
 
-      {mobileOpen && (
-        <div className="border-t border-slate-100 bg-white px-4 pb-5 shadow-lg md:hidden">
-          <div className="space-y-1 pt-3">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
-                  link.active
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-slate-700 hover:bg-blue-50 hover:text-blue-700'
-                }`}
-              >
-                <span className={`h-1.5 w-1.5 rounded-full ${link.active ? 'bg-blue-500' : 'bg-slate-300'}`} />
-                {link.label}
-              </Link>
-            ))}
-          </div>
+      <nav className="flex-1 space-y-1 px-3 py-4">
+        {links.map(([label, href, Icon]) => {
+          const active = href === '/modules/ielts' ? pathname?.startsWith('/modules/ielts') : pathname === href;
+          return (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setOpen(false)}
+              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                active ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
 
-          <div className="mt-3 space-y-1 border-t border-slate-100 pt-3">
-            {user ? (
-              <>
-                <div className="flex items-center gap-2 px-3 py-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-[11px] font-bold uppercase text-blue-700">
-                    {getDisplayName(user).charAt(0)}
-                  </span>
-                  <p className="text-xs font-medium text-slate-500">{getDisplayName(user)}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleLogout();
-                    setMobileOpen(false);
-                  }}
-                  className="w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition-all duration-200 hover:bg-blue-50 hover:text-blue-700"
-                >
-                  Logout
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  href={`/login?next=${encodeURIComponent(pathname || '/modules')}`}
-                  onClick={() => setMobileOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition-all duration-200 hover:bg-blue-50 hover:text-blue-700"
-                >
-                  Login
-                </Link>
-                <Link
-                  href={`/signup?next=${encodeURIComponent(pathname || '/modules')}`}
-                  onClick={() => setMobileOpen(false)}
-                  className="block rounded-xl bg-blue-600 px-3 py-2.5 text-center text-sm font-medium text-white transition-all duration-200 hover:bg-blue-700"
-                >
-                  Sign up
-                </Link>
-              </>
-            )}
+      <div className="border-t border-slate-200 p-4">
+        <div className="mb-3 flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700">
+            {initials(user?.full_name || user?.email)}
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-slate-900">{user?.full_name || user?.email || 'Guest'}</p>
+            <p className="text-xs text-slate-500">{role || 'STUDENT'}</p>
+          </div>
+        </div>
+        {user ? (
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-600 hover:bg-slate-100"
+          >
+            <LogOut className="h-4 w-4" />
+            Logout
+          </button>
+        ) : (
+          <Link className="block rounded-lg bg-blue-600 px-3 py-2 text-center text-sm font-medium text-white" href="/login">
+            Login
+          </Link>
+        )}
+      </div>
+    </aside>
+  );
+
+  return (
+    <>
+      <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:block">{sidebar}</div>
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur lg:ml-72">
+        <div className="flex h-16 items-center justify-between px-4 sm:px-6">
+          <button
+            type="button"
+            aria-label="Open navigation"
+            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+            onClick={() => setOpen(true)}
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <div>
+            <p className="text-sm font-semibold text-slate-900">{organization?.name || 'Skillentia'}</p>
+            <p className="text-xs text-slate-500">Modular AI tutoring platform</p>
+          </div>
+          <div className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">{role || 'Guest'}</div>
+        </div>
+      </header>
+
+      {open && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            type="button"
+            aria-label="Close navigation"
+            className="absolute inset-0 bg-slate-900/30"
+            onClick={() => setOpen(false)}
+          />
+          <div className="relative h-full w-72 bg-white shadow-xl">
+            <button className="absolute right-3 top-3 rounded-lg p-2 text-slate-500" onClick={() => setOpen(false)} type="button">
+              <X className="h-5 w-5" />
+            </button>
+            {sidebar}
           </div>
         </div>
       )}
-    </nav>
+    </>
   );
 }

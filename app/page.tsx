@@ -25,7 +25,7 @@ export default function HomePage() {
 
             {/* CTAs */}
             <div className="flex flex-col sm:flex-row gap-4">
-              <Link href="/speaking">
+              <Link href="/modules/ielts/speaking">
                 <PrimaryButton size="large">
                   Try Speaking Free
                 </PrimaryButton>

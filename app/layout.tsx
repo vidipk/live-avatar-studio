@@ -19,8 +19,10 @@ export default function RootLayout({
       <body className="antialiased bg-white">
         <Providers>
           <Navigation />
-          <main className="min-h-screen">{children}</main>
-          <Footer />
+          <main className="min-h-screen bg-slate-50 lg:pl-72">{children}</main>
+          <div className="lg:pl-72">
+            <Footer />
+          </div>
         </Providers>
       </body>
     </html>

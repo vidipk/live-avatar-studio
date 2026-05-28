@@ -52,7 +52,7 @@ export function ControlBar({
       if (redirectedRef.current) return;
       redirectedRef.current = true;
        // ✅ Hard navigation prevents the black-screen issue completely
-      window.location.assign("/speaking");
+      window.location.assign("/modules/ielts/speaking");
     };
 
     room.on("disconnected", onDisconnected);
@@ -254,7 +254,7 @@ export function ControlBar({
   } catch (e) {
     // fallback: if disconnect throws for some reason, still navigate
     redirectedRef.current = true;
-    router.replace("/speaking");
+    router.replace("/modules/ielts/speaking");
     router.refresh();
   }
 }, [room, router]);

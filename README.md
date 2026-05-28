@@ -1,73 +1,94 @@
-# IELTS AI Tutor
+# Skillentia Modular AI Tutor Platform
 
-A premium IELTS preparation platform with conversational AI tutor experience.
+Skillentia is a tenant-based SaaS platform for AI learning modules. IELTS is the first module and includes Reading, Writing, Listening, Speaking, and Avatar Coach experiences.
 
-## Features
+## Architecture
 
-- **Speaking Module**: Complete IELTS speaking test practice with AI examiner
-- **Conversational AI**: Real-time, natural conversation experience
-- **Admin Dashboard**: Organization management and analytics
-- **Superadmin Console**: Platform-level configuration
-- **Fully Responsive**: Works on desktop, tablet, and mobile
+- `app/` - Next.js 14 App Router frontend
+- `backend-api/` - FastAPI platform and module API
+- `agents/` - LiveKit voice/avatar agents
+- `database/` - MySQL schema and seed files
+- `docs/` - architecture, API, database, deployment, and module guides
 
-## Tech Stack
+## Setup
 
-- Next.js 14 (App Router)
-- TypeScript
-- Tailwind CSS
-- Framer Motion
+Install frontend dependencies:
 
-## Getting Started
-
-1. Install dependencies:
 ```bash
 npm install
 ```
 
-2. Run the development server:
+Create environment files:
+
+```bash
+copy .env.local.example .env.local
+copy backend-api\.env.example backend-api\.env
+copy agents\.env.local.example agents\.env.local
+```
+
+Create and seed the database:
+
+```bash
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS ai_avatar CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mysql -u root -p ai_avatar < database/schema.sql
+mysql -u root -p ai_avatar < database/seed.sql
+```
+
+Run the backend:
+
+```bash
+cd backend-api
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8003 --reload
+```
+
+Run the frontend:
+
 ```bash
 npm run dev
 ```
 
-3. Open [http://localhost:3000](http://localhost:3000) in your browser
+Run agents:
 
-## Project Structure
-
-```
-├── app/                    # Next.js App Router pages
-│   ├── page.tsx           # Landing page
-│   ├── modules/           # Modules overview
-│   ├── speaking/          # Speaking module
-│   ├── admin/             # Admin dashboard
-│   └── superadmin/        # Superadmin console
-├── components/            # Reusable components
-│   ├── ui/               # UI components
-│   └── layout/           # Layout components
-└── types/                # TypeScript types
-
+```bash
+cd agents
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+python agent_voice.py
 ```
 
-## Routes
+## Key Routes
 
-- `/` - Landing page
-- `/modules` - IELTS modules overview
-- `/speaking` - Speaking module landing
-- `/speaking/test/instructions` - Test instructions
-- `/speaking/test/part-1` - Speaking Part 1
-- `/speaking/test/part-2` - Speaking Part 2 (Cue Card)
-- `/speaking/test/part-3` - Speaking Part 3 (Discussion)
-- `/speaking/test/result` - Test results
-- `/admin` - Admin dashboard
-- `/superadmin` - Superadmin console
+- `/dashboard`
+- `/modules`
+- `/modules/ielts`
+- `/modules/ielts/reading`
+- `/modules/ielts/writing`
+- `/modules/ielts/listening`
+- `/modules/ielts/speaking`
+- `/modules/ielts/avatar-coach`
+- `/users`
+- `/reports`
+- `/usage`
+- `/settings`
 
-## Demo Notes
+## API
 
-- This is a **frontend-only** demo
-- All data is **mock/placeholder**
-- Recording features show "Coming Soon"
-- No authentication required (all routes are open)
-- Backend integration is the next phase
+- `GET /health`
+- `GET /api/platform/health`
+- `POST /api/auth/signup`
+- `POST /api/auth/login`
+- `GET /api/auth/me`
+- `GET /api/platform/modules/enabled`
+- `POST /api/livekit/token`
+- `POST /api/modules/ielts/reading/generate-test`
 
-## License
+## Troubleshooting
 
-Educational demonstration purposes only.
+- If login works but `/modules` is empty, confirm `database/seed.sql` was imported and the organization has IELTS enabled.
+- If protected IELTS APIs return 403, confirm the JWT user belongs to an organization with module slug `ielts` enabled.
+- If LiveKit fails, verify `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` in both frontend and backend env files.
+- If `npm` is blocked in PowerShell, use `npm.cmd`.

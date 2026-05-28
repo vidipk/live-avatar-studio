@@ -308,7 +308,7 @@
 //         }}
 //         onDisconnected={() => {
 //           if (props.embedEnabled) return;
-//           window.location.assign("/speaking");
+//           window.location.assign("/modules/ielts/speaking");
 //         }}
 //       >
 //         {props.embedEnabled ? (
@@ -742,7 +742,7 @@ function VideoConferenceComponent(props: {
         }}
         onDisconnected={() => {
           if (props.embedEnabled) return;
-          window.location.assign("/speaking");
+          window.location.assign("/modules/ielts/speaking");
         }}
       >
         {props.embedEnabled ? (
