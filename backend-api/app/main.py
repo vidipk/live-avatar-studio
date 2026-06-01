@@ -36,6 +36,16 @@ app.add_middleware(
 )
 
 
+@app.get("/health")
+def health():
+    return {"ok": True, "service": "modular-ai-tutor-platform-api"}
+
+
+@app.get("/api/platform/health")
+def platform_health():
+    return {"ok": True, "platform": "healthy"}
+
+
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
     return JSONResponse(
@@ -59,16 +69,6 @@ app.include_router(platform_modules_router)
 app.include_router(subscriptions_router)
 app.include_router(usage_router)
 app.include_router(livekit_router)
-
-
-@app.get("/health")
-def health():
-    return {"ok": True, "service": "modular-ai-tutor-platform-api"}
-
-
-@app.get("/api/platform/health")
-def platform_health():
-    return {"ok": True, "platform": "healthy"}
 
 
 @app.get("/")

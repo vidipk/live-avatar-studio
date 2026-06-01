@@ -1,6 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+import re
+import time
+
 from app.platform.auth.db import get_conn
 from app.platform.auth.deps import ORG_ADMIN, SUPER_ADMIN, get_current_user, require_role
 
@@ -19,6 +22,27 @@ class OrganizationUpdate(BaseModel):
 
 def _can_access_org(user: dict, org_id: int) -> bool:
     return user["role"] == SUPER_ADMIN or int(user.get("organization_id") or 0) == int(org_id)
+
+def _slugify(value: str) -> str:
+    value = (value or "organization").strip().lower()
+    value = re.sub(r"[^a-z0-9]+", "-", value)
+    value = value.strip("-")
+    return value or f"organization-{int(time.time())}"
+
+
+def _unique_org_slug(cur, org_name: str) -> str:
+    base_slug = _slugify(org_name)
+    slug = base_slug
+    counter = 1
+
+    while True:
+        cur.execute("SELECT id FROM organizations WHERE slug = %s LIMIT 1", (slug,))
+        existing = cur.fetchone()
+        if not existing:
+            return slug
+
+        counter += 1
+        slug = f"{base_slug}-{counter}"
 
 
 @router.get("")
@@ -39,9 +63,13 @@ def create_organization(
 ):
     with get_conn() as conn:
         cur = conn.cursor(dictionary=True)
+        org_slug = _unique_org_slug(cur, body.name)
         cur.execute(
-            "INSERT INTO organizations (name, status) VALUES (%s, %s)",
-            (body.name, body.status),
+            """
+            INSERT INTO organizations (name, slug, status)
+            VALUES (%s, %s, %s)
+            """,
+            (body.name, org_slug, body.status),
         )
         conn.commit()
         org_id = int(cur.lastrowid)

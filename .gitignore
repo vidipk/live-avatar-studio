@@ -16,6 +16,12 @@
 .env.*
 !.env.example
 !.env.local.example
+backend-api/.env
+agents/.env
+!.env.example
+!.env.local.example
+!backend-api/.env.example
+!agents/.env.local.example
 
 # python
 __pycache__/
@@ -24,6 +30,7 @@ __pycache__/
 *.pyd
 .venv/
 venv/
+backend-api/venv/
 
 # logs
 logs/

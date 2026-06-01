@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
+import re
+import time
 
 from app.platform.auth.db import get_conn
 from app.platform.auth.deps import get_current_user, get_current_user_id
@@ -13,11 +15,32 @@ from app.platform.auth.security import create_access_token, hash_password, verif
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
+def _slugify(value: str) -> str:
+    value = (value or "organization").strip().lower()
+    value = re.sub(r"[^a-z0-9]+", "-", value)
+    value = value.strip("-")
+    return value or f"organization-{int(time.time())}"
+
+
+def _unique_org_slug(cur, org_name: str) -> str:
+    base_slug = _slugify(org_name)
+    slug = base_slug
+    counter = 1
+
+    while True:
+        cur.execute("SELECT id FROM organizations WHERE slug = %s LIMIT 1", (slug,))
+        existing = cur.fetchone()
+        if not existing:
+            return slug
+
+        counter += 1
+        slug = f"{base_slug}-{counter}"
+
 
 def _org_name_from_email(email: str) -> str:
     domain = email.split("@", 1)[-1] if "@" in email else "organization"
     return domain.split(".", 1)[0].replace("-", " ").replace("_", " ").title() or "Organization"
-
+    
 
 def _ensure_default_plan_and_module(cur) -> tuple[int, int]:
     cur.execute(
@@ -41,14 +64,22 @@ def _ensure_default_plan_and_module(cur) -> tuple[int, int]:
     module_id = int(cur.fetchone()["id"])
     return plan_id, module_id
 
-
 def _create_org_for_user(cur, email: str, user_id: int, org_name: str | None) -> dict:
     plan_id, module_id = _ensure_default_plan_and_module(cur)
+
+    organization_name = org_name or _org_name_from_email(email)
+    organization_slug = _unique_org_slug(cur, organization_name)
+
     cur.execute(
-        "INSERT INTO organizations (name, status) VALUES (%s, 'active')",
-        (org_name or _org_name_from_email(email),),
+        """
+        INSERT INTO organizations (name, slug, status)
+        VALUES (%s, %s, 'active')
+        """,
+        (organization_name, organization_slug),
     )
+
     organization_id = int(cur.lastrowid)
+
     cur.execute(
         """
         INSERT INTO organization_users (organization_id, user_id, role, status)
@@ -56,6 +87,7 @@ def _create_org_for_user(cur, email: str, user_id: int, org_name: str | None) ->
         """,
         (organization_id, user_id),
     )
+
     cur.execute(
         """
         INSERT INTO subscriptions (organization_id, plan_id, status)
@@ -63,6 +95,7 @@ def _create_org_for_user(cur, email: str, user_id: int, org_name: str | None) ->
         """,
         (organization_id, plan_id),
     )
+
     cur.execute(
         """
         INSERT INTO organization_modules (organization_id, module_id, enabled)
@@ -71,8 +104,12 @@ def _create_org_for_user(cur, email: str, user_id: int, org_name: str | None) ->
         """,
         (organization_id, module_id),
     )
-    return {"organization_id": organization_id, "role": "ORG_ADMIN"}
 
+    return {
+        "organization_id": organization_id,
+        "organization_name": organization_name,
+        "role": "ORG_ADMIN",
+    }
 
 def _get_primary_membership(cur, user_id: int) -> dict | None:
     cur.execute(
